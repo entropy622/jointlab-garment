@@ -1,0 +1,4 @@
+interface:
+  display_name: "JointLab 角色制衣"
+  short_description: "从角色三视图、裁片与布料解算，到织物材质、绑定和动态试衣"
+  default_prompt: "使用 $jointlab-garment 对照我的设定图和试衣图，找出最大的轮廓偏差，说明如何修版与验证。"

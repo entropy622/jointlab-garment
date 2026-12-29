@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>制衣叠图</title>
+<style>
+:root{color:#263f40;background:#f6f3ec;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;--teal:#136c6b}body{max-width:1200px;margin:auto;padding:3vh 3vw}
+header,nav,section,footer,.modes{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,section{justify-content:space-between}
+h1{font:600 clamp(22px,3vw,30px) 'SimSun',serif;margin:.25em 0 .55em}small{font-size:11px;letter-spacing:.18em;font-weight:700;color:#976e40}
+button{cursor:pointer;font:inherit;padding:5px 12px;border:0;color:inherit;background:transparent;border-radius:4px}button:hover,button[aria-pressed="true"]{background:#1d4849;color:white}
+section{border-block:1px solid #d6d9cd;padding:9px 0;margin:10px 0}label{display:flex;align-items:center;gap:.6em}input{accent-color:var(--teal);width:clamp(120px,20vw,340px)}output{min-width:4ch;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:0;min-width:0}figcaption{color:#a24957;font-weight:600;margin:5px 0}figure+figure figcaption{color:var(--teal)}svg{display:block;width:100%;background:#fbf9f5;max-height:68vh}
+footer{font-size:13px;color:#566760;margin-top:12px}footer a{color:var(--teal);text-underline-offset:3px}p{margin:0 auto 0 0;max-width:82ch}
+@media(max-width:600px){main{gap:6px}button{font-size:13px;padding:5px 8px}}
+</style>
+<header><div><small>JOINTLAB　/　FITTING</small><h1></h1></div><nav></nav></header>
+<section><label>原稿<input type="range" min="0" max="100" value="45" aria-label="模型不透明度">模型 <output></output></label><div class="modes"><button>原稿</button><button>叠图</button><button>实渲</button></div></section>
+<main><figure><figcaption></figcaption><svg></svg></figure><figure><figcaption></figcaption><svg></svg></figure></main>
+<footer><p></p><a target="_blank">原稿</a><a target="_blank">调整前</a><a target="_blank">调整后</a></footer>
+<script>
+const config=@@DATA@@;
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],slider=$('input');
+document.title=$('h1').textContent=config.title;
+function update(){
+ $('output').textContent=slider.value+'%';
+ all('.layer').forEach(g=>g.style.opacity=slider.value/100);
+ all('button').filter(b=>b.parentNode.className==='modes').forEach((b,i)=>b.setAttribute('aria-pressed',Number(slider.value)===[0,45,100][i]));
+}
+function draw(n){
+ const v=config.views[n];
+ const refLabel=v.ref===v.old?'调整前':'原稿';
+ for (const el of [document.querySelector('.modes button'),document.querySelector('footer a')]) el.textContent=refLabel;
+ document.querySelector('label').firstChild.nodeValue=refLabel;
+ all('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+ all('footer a').forEach((a,i)=>a.href=v[['ref','old','new'][i]]);
+ $('p').textContent=v.note||'';
+ all('figure').forEach((elem,i)=>{
+   elem.querySelector('figcaption').textContent=(v.labels||config.labels)[i];
+   const svg=elem.querySelector('svg');
+   svg.setAttribute('viewBox',v.box.join(' '));
+   svg.style.aspectRatio=v.box[2]+'/'+v.box[3];
+   svg.replaceChildren();
+   for(const k of ['ref',i?'new':'old']){
+      const img=document.createElementNS('http://www.w3.org/2000/svg','image');
+      const wh=k==='ref'?v.referenceSize:v.renderSize;
+      img.setAttribute('width',wh[0]);img.setAttribute('height',wh[1]);
+      img.setAttribute('href',v[k]);
+      if(k!=='ref'){img.setAttribute('transform','matrix('+v.matrix.join(' ')+')');img.setAttribute('class','layer')}
+      svg.append(img);
+   }
+ });
+ update();
+}
+config.views.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v.name;b.onclick=()=>draw(i);$('nav').append(b)});
+slider.oninput=update;all('.modes button').forEach((b,i)=>b.onclick=()=>{slider.value=[0,45,100][i];update()});
+draw(0);
+</script></html>

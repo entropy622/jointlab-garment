@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>制衣叠图</title>
+<style>
+:root{color:#263f40;background:#f6f3ec;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;--teal:#136c6b}body{max-width:1200px;margin:auto;padding:3vh 3vw}
+header,nav,section,footer,.modes{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,section{justify-content:space-between}
+h1{font:600 clamp(22px,3vw,30px) 'SimSun',serif;margin:.25em 0 .55em}small{font-size:11px;letter-spacing:.18em;font-weight:700;color:#976e40}
+button{cursor:pointer;font:inherit;padding:5px 12px;border:0;color:inherit;background:transparent;border-radius:4px}button:hover,button[aria-pressed="true"]{background:#1d4849;color:white}
+section{border-block:1px solid #d6d9cd;padding:9px 0;margin:10px 0}label{display:flex;align-items:center;gap:.6em}input{accent-color:var(--teal);width:clamp(120px,20vw,340px)}output{min-width:4ch;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:0;min-width:0}figcaption{color:#a24957;font-weight:600;margin:5px 0}figure+figure figcaption{color:var(--teal)}svg{display:block;width:100%;background:#fbf9f5;max-height:68vh}
+footer{font-size:13px;color:#566760;margin-top:12px}footer a{color:var(--teal);text-underline-offset:3px}p{margin:0 auto 0 0;max-width:82ch}
+@media(max-width:600px){main{gap:6px}button{font-size:13px;padding:5px 8px}}
+</style>
+<header><div><small>JOINTLAB　/　FITTING</small><h1></h1></div><nav></nav></header>
+<section><label>原稿<input type="range" min="0" max="100" value="45" aria-label="模型不透明度">模型 <output></output></label><div class="modes"><button>原稿</button><button>叠图</button><button>实渲</button></div></section>
+<main><figure><figcaption></figcaption><svg></svg></figure><figure><figcaption></figcaption><svg></svg></figure></main>
+<footer><p></p><a target="_blank">原稿</a><a target="_blank">调整前</a><a target="_blank">调整后</a></footer>
+<script>
+const config={"title": "\u4ece\u8170\u7ebf\u770b\u88d9\u6446\u653e\u91cf", "labels": ["01  \u521d\u7248 \u00b7 \u4fa7\u9762\u504f\u7a84", "02  \u8c03\u6574\u540e \u00b7 \u4e24\u4fa7\u63d0\u8d77"], "views": [{"name": "\u5168\u88d9", "ref": "ref.svg", "old": "old.svg", "new": "new.svg", "referenceSize": [400, 300], "renderSize": [400, 300], "anchors": [[136, 42, 136, 42], [264, 42, 264, 42]], "box": [0, 0, 400, 300], "note": "\u8170\u53e3\u4e24\u7aef\u56fa\u5b9a\u3002\u5207\u5230\u53e0\u56fe\uff0c\u6bd4\u8f83\u865a\u7ebf\u4e0e\u88d9\u8fb9\u4e4b\u95f4\u7684\u7a7a\u9699\u3002", "matrix": [1.0, 0.0, -0.0, 1.0, 0.0, 0.0]}, {"name": "\u53f3\u4fa7\u6446", "ref": "ref.svg", "old": "old.svg", "new": "new.svg", "referenceSize": [400, 300], "renderSize": [400, 300], "anchors": [[136, 42, 136, 42], [264, 42, 264, 42]], "box": [245, 120, 150, 143], "note": "\u89c2\u5bdf\u5bbd\u5ea6\u4e0e\u9ad8\u5ea6\u3002\u52a0\u5927\u6446\u56f4\u540e\uff0c\u518d\u5355\u72ec\u8c03\u6574\u4fa7\u6446\u9ad8\u5ea6\u3002", "matrix": [1.0, 0.0, -0.0, 1.0, 0.0, 0.0]}]};
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],slider=$('input');
+document.title=$('h1').textContent=config.title;
+function update(){
+ $('output').textContent=slider.value+'%';
+ all('.layer').forEach(g=>g.style.opacity=slider.value/100);
+ all('button').filter(b=>b.parentNode.className==='modes').forEach((b,i)=>b.setAttribute('aria-pressed',Number(slider.value)===[0,45,100][i]));
+}
+function draw(n){
+ const v=config.views[n];
+ const refLabel=v.ref===v.old?'调整前':'原稿';
+ for (const el of [document.querySelector('.modes button'),document.querySelector('footer a')]) el.textContent=refLabel;
+ document.querySelector('label').firstChild.nodeValue=refLabel;
+ all('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+ all('footer a').forEach((a,i)=>a.href=v[['ref','old','new'][i]]);
+ $('p').textContent=v.note||'';
+ all('figure').forEach((elem,i)=>{
+   elem.querySelector('figcaption').textContent=(v.labels||config.labels)[i];
+   const svg=elem.querySelector('svg');
+   svg.setAttribute('viewBox',v.box.join(' '));
+   svg.style.aspectRatio=v.box[2]+'/'+v.box[3];
+   svg.replaceChildren();
+   for(const k of ['ref',i?'new':'old']){
+      const img=document.createElementNS('http://www.w3.org/2000/svg','image');
+      const wh=k==='ref'?v.referenceSize:v.renderSize;
+      img.setAttribute('width',wh[0]);img.setAttribute('height',wh[1]);
+      img.setAttribute('href',v[k]);
+      if(k!=='ref'){img.setAttribute('transform','matrix('+v.matrix.join(' ')+')');img.setAttribute('class','layer')}
+      svg.append(img);
+   }
+ });
+ update();
+}
+config.views.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v.name;b.onclick=()=>draw(i);$('nav').append(b)});
+slider.oninput=update;all('.modes button').forEach((b,i)=>b.onclick=()=>{slider.value=[0,45,100][i];update()});
+draw(0);
+</script></html>
